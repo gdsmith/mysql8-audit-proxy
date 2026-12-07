@@ -2,6 +2,7 @@ package mysqlproxy
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"io"
 	"log"
@@ -27,6 +28,9 @@ type ClientSess struct {
 	TargetUser     string
 	TargetPassword string
 	TargetDB       string
+	// TargetTLS, when set, encrypts the connection to the target server and fails it if the
+	// server does not offer TLS. Nil keeps the connection plaintext.
+	TargetTLS *tls.Config
 }
 
 func DumpResult(res *mysql.Result, err error) {
@@ -140,6 +144,9 @@ func (c *ClientSess) ConnectToMySQL(ctx context.Context) error {
 			con.UnsetCapability(mysql.CLIENT_LOCAL_FILES)      // disable CLIENT_LOCAL_FILES for now
 			con.UnsetCapability(mysql.CLIENT_DEPRECATE_EOF)    // disable CLIENT_DEPRECATE_EOF for now
 			con.UnsetCapability(mysql.CLIENT_QUERY_ATTRIBUTES) // disable CLIENT_QUERY_ATTRIBUTES for now
+			if c.TargetTLS != nil {
+				con.SetTLSConfig(c.TargetTLS)
+			}
 			return nil
 		},
 	)
